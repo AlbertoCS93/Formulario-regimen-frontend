@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home</title>
+
+  <!-- Fuentes y estilos -->
+  <link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700,900" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/@mdi/font/css/materialdesignicons.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/vuetify@3.7.3/dist/vuetify-labs.css" rel="stylesheet" />
+</head>
+
+<body>
+  <div id="app">
+    <v-app>
+      <v-main>
+        <v-container fluid class="pa-8 min-h-screen">
+
+          <!-- Panel Principal -->
+          <v-row justify="center">
+            <v-col cols="12" md="8" class="text-center mb-8">
+              <h1 class="text-h4 font-weight-bold mb-2">Panel Principal</h1>
+              <p class="text-body-1 text-grey-darken-1">
+                Selecciona una opción para continuar
+              </p>
+            </v-col>
+            <v-col cols="12" md="2" class="text-right">
+              <v-btn
+                prepend-icon="mdi-logout"
+                text="CERRAR SESIÓN"
+                slim
+                href="../login/auth.html"
+              ></v-btn>
+            </v-col>
+          </v-row>
+
+          <v-row justify="center" class="gap-6">
+            <!-- Card Solicitud -->
+            <v-col cols="12" sm="6" md="5">
+              <v-card
+                class="text-center cursor-pointer transition-ease-in-out"
+                elevation="3"
+                href="../application/application.html"
+              >
+                <v-card-text>
+                  <div
+                    class="d-flex align-center justify-center mx-auto mb-4"
+                    style="width: 64px; height: 64px; background-color: #e0f2fe; border-radius: 50%;"
+                  >
+                    <v-icon size="32" color="blue-darken-2">mdi-file-document-outline</v-icon>
+                  </div>
+                  <h3 class="text-h6 font-weight-bold">Solicitud</h3>
+                  <p class="text-body-2 text-grey-darken-1">
+                    Completa el formulario de solicitud
+                  </p>
+                </v-card-text>
+              </v-card>
+            </v-col>
+
+            <!-- Card Régimen -->
+            <v-col cols="12" sm="6" md="5">
+              <v-card
+                class="text-center cursor-pointer transition-ease-in-out"
+                elevation="3"
+                href="../regimen/regimen.html"
+              >
+                <v-card-text>
+                  <div
+                    class="d-flex align-center justify-center mx-auto mb-4"
+                    style="width: 64px; height: 64px; background-color: #dcfce7; border-radius: 50%;"
+                  >
+                    <v-icon size="32" color="green-darken-2">mdi-file-cabinet</v-icon>
+                  </div>
+                  <h3 class="text-h6 font-weight-bold">Dictamen</h3>
+                  <p class="text-body-2 text-grey-darken-1">
+                    Accede al formulario de Dictamen
+                  </p>
+                </v-card-text>
+              </v-card>
+            </v-col>
+          </v-row>
+        </v-container>
+      </v-main>
+    </v-app>
+  </div>
+
+  <!-- Dependencias -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.4.27/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vuetify@3.7.3/dist/vuetify-labs.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script src="../config/config.js"></script>
+  <script src="../login/access.js"></script>
+  <script src="home.js"></script>
+
+  <!-- <script>
+    const { createApp } = Vue;
+    const { createVuetify } = Vuetify;
+    const { components, directives } = Vuetify;
+
+    const vuetify = createVuetify({
+      components,
+      directives,
+    });
+
+    createApp({
+      data() {
+        return {
+        };
+      },
+    })
+      .use(vuetify)
+      .mount("#app");
+  </script>
+</body>
+</html> -->
+
+<!-- <!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Home</title>
+  <link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700,900" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@mdi/font/css/materialdesignicons.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/vuetify@3.7.3/dist/vuetify-labs.css" rel="stylesheet">
+</head>
+<body>
+  <div id="app">
+    <v-app>
+      <v-main>
+            <v-container fluid class="pa-8 bg-grey-lighten-5 min-h-screen">
+                    <v-row justify="center">
+                        <v-col cols="12" md="8" class="text-center mb-8">
+                        <h1 class="text-h4 font-weight-bold mb-2">Panel Principal</h1>
+                        <p class="text-body-1 text-grey-darken-1">
+                            Selecciona una opción para continuar
+                        </p>
+                        </v-col>
+                    </v-row>
+
+                    <v-row justify="center" class="gap-6">
+                        <v-col cols="12" lg="5">
+                            <v-card
+                                class="text-center cursor-pointer transition-ease-in-out"
+                                elevation="3"
+                                href="../application/application.php"
+                            >
+                                <v-card-text>
+                                    <div
+                                        class="d-flex align-center justify-center mx-auto mb-4"
+                                        style="width: 64px; height: 64px; background-color: #e0f2fe; border-radius: 50%;"
+                                    >
+                                        <v-icon size="32" color="blue-darken-2">
+                                        mdi-file-document-outline
+                                        </v-icon>
+                                    </div>
+                                    <h3 class="text-h6 font-weight-bold">Solicitud</h3>
+                                    <p class="text-body-2 text-grey-darken-1">
+                                        Completa el formulario de solicitud
+                                    </p>
+                                </v-card-text>
+                            </v-card>
+                        </v-col>
+
+                        <v-col cols="12" lg="5">
+                            <v-card
+                                class="text-center cursor-pointer transition-ease-in-out"
+                                elevation="3"
+                                href="../regimen/regimen.php"
+                            >
+                                <v-card-text>
+                                <div
+                                    class="d-flex align-center justify-center mx-auto mb-4"
+                                    style="width: 64px; height: 64px; background-color: #dcfce7; border-radius: 50%;"
+                                >
+                                    <v-icon size="32" color="green-darken-2">
+                                    mdi-file-cabinet
+                                    </v-icon>
+                                </div>
+                                <h3 class="text-h6 font-weight-bold">Régimen</h3>
+                                <p class="text-body-2 text-grey-darken-1">
+                                    Accede al formulario de régimen
+                                </p>
+                                </v-card-text>
+                            </v-card>
+                        </v-col>
+                    </v-row>
+            </v-container>
+      </v-main>
+    </v-app>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.4.27/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vuetify@3.7.3/dist/vuetify-labs.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script src="../login/access.js"></script>
+  <script src="home.js"></script>
+</body>
+</html> -->

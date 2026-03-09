@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dictamen</title>
+  <link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700,900" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@mdi/font/css/materialdesignicons.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/vuetify@3.7.3/dist/vuetify-labs.css" rel="stylesheet">
+  <style scoped>
+ 
+    .v-data-table .v-field {
+    min-height: 26px !important;
+    margin: 0 !important;
+    }
+
+    .v-data-table .v-field__input {
+    padding: 0 4px !important;
+    font-size: 12px !important;
+    line-height: 16px !important;
+    }
+
+    /* Reduce el espacio entre filas */
+    .v-data-table .v-data-table__tr {
+    height: 32px !important;
+    }
+
+    /* Ajusta también los botones de eliminar */
+    .v-data-table .v-btn {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    padding: 0 !important;
+    }
+
+    .tabla-equipos {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    }
+
+    .tabla-equipos th,
+    .tabla-equipos td {
+    border: 1px solid #000;
+    width: 50%;
+    text-align: center;
+    vertical-align: middle;
+    padding: 6px;
+    }
+</style>
+</head>
+<body>
+    <div id="app">
+        <v-app id="inspire" style="background-color: #ffffff;">
+            <v-app-bar title="DICTAMEN" style="z-index: 10;">
+                <v-btn
+                    prepend-icon="mdi-logout"
+                    text="CERRAR SESIÓN"
+                    slim
+                    href="../login/auth.html"
+                ></v-btn>
+                <v-btn
+                    prepend-icon="mdi-home"
+                    text="HOME"
+                    slim
+                    href="../home/home.html"
+                ></v-btn>
+            </v-app-bar>
+            <v-main>
+                <v-container>
+                    <v-row>
+                        <v-col cols="12">
+                            <v-btn 
+                                color="success" 
+                                prepend-icon="mdi-plus"
+                                @click="openNewRegimen"
+                            >
+                                <span v-text="'Nuevo Dictamen'"></span>
+                            </v-btn>
+                        </v-col>
+                        <v-col cols="12">
+                            <v-row>
+                                <v-spacer></v-spacer>
+                                <v-text-field
+                                    v-model="search"
+                                    label="Buscar"
+                                    prepend-icon="mdi-magnify"
+                                    variant="outlined"
+                                    clearable
+                                    class="mb-4"
+                                    density="compact"
+                                ></v-text-field>
+                            </v-row>
+                        </v-col>
+                        <v-col cols="12">
+                            <v-data-table 
+                                :headers="headers"
+                                :items="items"
+                                :search="search"
+                            >
+                            <template #item.pdf="{ item }">
+                               <!-- <a :href="'https://api.control010.com/api/regimens/'+item.id+'/pdf'" target="_blank"> -->
+                               <!-- <a :href="'https://api.control010.com/api/'+item.id+'/pdf'" target="_blank">
+                                    <v-icon color="success">
+                                        mdi-file-document
+                                    </v-icon>
+                                </a> -->
+                                <v-icon
+                                    color="success"
+                                    style="cursor: pointer"
+                                    @click="descargarPdf(item.id)"
+                                >
+                                    mdi-file-document
+                                </v-icon>
+                            </template>
+                            </v-data-table>
+                        </v-col>
+                    </v-row>
+                </v-container>
+                <v-dialog
+                    v-model="dialogNewRegimen"
+                    max-width="1800"
+                    :style="{ zIndex: 100 }"
+                >
+                    <v-card>
+                        <v-card-title>
+                            <v-row class="align-center" no-gutters>
+                                <v-col cols="2">
+                                    <v-img
+                                    src="../files/ema.jpeg"
+                                    cover
+                                    />
+                                </v-col>
+                                <v-col cols="6" class="d-flex align-center justify-center">
+                                    <span class="text-black text-center"
+                                        style="font-size: clamp(0.4rem, 1.2vw, 1.5rem); line-height: 1.2;"
+                                    >
+                                        DICTAMEN DE INSPECCIÓN DE BASCULAS.</span>
+                                </v-col>
+                                <v-col cols="2">
+                                    <v-img
+                                    src="../files/prexi.jpeg"
+                                    cover
+                                    />
+                                </v-col>
+                                <v-col cols="2" class="d-flex align-center justify-center">
+                                <span
+                                    class="text-grey text-center"
+                                    style="font-size: clamp(0.3rem, 1vw, 0.8rem); line-height: 1.1;"
+                                >
+                                    Codigo:<br>
+                                    F-UI-01<br>
+                                    Rev. 02<br>
+                                    Fecha: sept. 2023
+                                </span>
+                                </v-col>
+                            </v-row>
+                        </v-card-title>
+                        <v-card-text class="pa-6">
+                            <!-- Datos cliente -->
+                            <v-row dense>
+                                <v-col cols="12" md="2">
+                                    <v-text-field
+                                        v-model="regimen.application"
+                                        label="Solicitud*"
+                                        variant="underlined"
+                                        density="compact"
+                                    />
+                                </v-col>
+                                 <v-col cols="12" md="2">
+                                    <v-btn
+                                        variant="flat"
+                                        size="small"
+                                        color="primary"
+                                        @click="getApplication"
+                                        :loading="loadingSearch"
+                                    >
+                                        <v-icon left>mdi-magnify</v-icon> Buscar Solicitud
+                                    </v-btn>
+                                </v-col>
+                                <v-col cols="12" md="4">
+                                    <v-text-field
+                                        v-model="regimen.folio"
+                                        label="Folio*"
+                                        variant="underlined"
+                                        density="compact"
+                                    />
+                                </v-col>
+                                <v-col cols="12" md="4">
+                                    <v-text-field
+                                    v-model="regimen.date"
+                                    label="Fecha*"
+                                    type="date"
+                                    variant="underlined"
+                                    density="compact"
+                                    />
+                                </v-col>
+                            </v-row>
+                            <v-row dense>
+                                <v-col cols="12" md="6">
+                                    <v-text-field
+                                    v-model="regimen.company_name"
+                                    label="Nombre/Razón Social*"
+                                    variant="underlined"
+                                    density="compact"
+                                    />
+                                </v-col>
+                                
+                                <v-col cols="12" md="3">
+                                    <v-text-field
+                                    v-model="regimen.rfc"
+                                    label="R.F.C.*"
+                                    variant="underlined"
+                                    density="compact"
+                                    />
+                                </v-col>
+                                <v-col cols="12" md="3">
+                                    <v-text-field
+                                    v-model="regimen.business_line"
+                                    label="Giro*"
+                                    variant="underlined"
+                                    density="compact"
+                                    />
+                                </v-col>
+                                <v-col cols="12" md="6">
+                                    <v-text-field
+                                    v-model="regimen.company_address"
+                                    label="Domicilio*"
+                                    variant="underlined"
+                                    density="compact"
+                                    />
+                                </v-col>
+                                <v-col cols="12" md="2">
+                                    <v-text-field
+                                    v-model="regimen.company_zip_code"
+                                    label="C.P.*"
+                                    variant="underlined"
+                                    density="compact"
+                                    />
+                                </v-col>
+                                <v-col cols="12" md="2">
+                                    <v-text-field
+                                    v-model="regimen.company_municipality"
+                                    label="Municipio*"
+                                    variant="underlined"
+                                    density="compact"
+                                    />
+                                </v-col>
+                                <v-col cols="12" md="2">
+                                    <v-text-field
+                                    v-model="regimen.company_state"
+                                    label="Estado*"
+                                    variant="underlined"
+                                    density="compact"
+                                    />
+                                </v-col>
+                                <v-col cols="12" md="3">
+                                    <v-text-field
+                                    v-model="regimen.phone"
+                                    label="Teléfono*"
+                                    variant="underlined"
+                                    density="compact"
+                                    />
+                                </v-col>
+                                <v-col cols="12" md="3">
+                                    <v-text-field
+                                    v-model="regimen.email"
+                                    type="email"
+                                    label="Correo Elec.*"
+                                    variant="underlined"
+                                    density="compact"
+                                    />
+                                </v-col>
+                                <v-col cols="12" md="3">
+                                    <v-text-field
+                                    v-model="regimen.latitude"
+                                    type="email"
+                                    label="Latitud*"
+                                    variant="underlined"
+                                    density="compact"
+                                    />
+                                </v-col>
+                                <v-col cols="12" md="3">
+                                    <v-text-field
+                                    v-model="regimen.longitude"
+                                    type="email"
+                                    label="Longitud*"
+                                    variant="underlined"
+                                    density="compact"
+                                    />
+                                </v-col>
+                                <!-- Agregar instrumento -->
+                                <v-col cols="12" class="py-2 px-3 rounded text-center" style="background:#15803d; color:white;">
+                                    <strong>DATOS DE LOS INSTRUMENTOS PARA PESAR DE FUNCIONAMIENTO NO AUTOMÁTICO</strong>
+                                </v-col>
+                                <v-col cols="12">
+                                    <v-card variant="outlined" class="mb-4">
+                                        <v-card-title class="text-subtitle-1">Agregar Instrumento</v-card-title>
+                                            <v-card-text>
+                                            <v-row dense>
+                                                <v-col cols="12" md="3">
+                                                    <v-text-field v-model="instruments_regimen.brand" label="Marca*" density="compact" />
+                                                </v-col>
+                                                <v-col cols="12" md="3">
+                                                    <v-text-field v-model="instruments_regimen.model" label="Modelo*" density="compact" />
+                                                </v-col>
+                                                <v-col cols="12" md="3">
+                                                    <v-text-field v-model="instruments_regimen.serial_number" label="Número de Serie*" density="compact" />
+                                                </v-col>
+                                                <v-col cols="12" md="3">
+                                                    <v-text-field v-model="instruments_regimen.model_prototype" label="Modelo Prototipo*" density="compact" />
+                                                </v-col>
+                                                <v-col cols="12" md="3">
+                                                    <v-text-field v-model="instruments_regimen.type_instrument" label="Tipo*" density="compact" />
+                                                </v-col>
+                                                <v-col cols="12" md="3">
+                                                    <v-text-field v-model="instruments_regimen.maximum_range" label="Alcance Máximo*" density="compact" />
+                                                </v-col>
+                                                <v-col cols="12" md="3">
+                                                    <v-text-field v-model="instruments_regimen.minimum_division" label="División Mínima*" density="compact" />
+                                                </v-col>
+                                                <v-col cols="12" md="3">
+                                                    <v-text-field v-model="instruments_regimen.accuracy_class" label="Clase de Exactitud*" density="compact" />
+                                                </v-col>
+                                                <v-col cols="12" md="3">
+                                                    <v-text-field v-model="instruments_regimen.uia" label="UIA*" density="compact" />
+                                                </v-col>
+                                                <v-col cols="12" md="3">
+                                                    <v-text-field v-model="instruments_regimen.hologram" label="Holograma Profeco*" density="compact" />
+                                                </v-col>
+                                                <v-col cols="12">
+                                                    <v-btn block color="green-darken-3" class="mt-2" @click="addInstrument">
+                                                        <v-icon start>mdi-plus</v-icon> Agregar Instrumento
+                                                    </v-btn>
+                                                </v-col>
+                                                <v-col cols="12">
+                                                    <v-data-table 
+                                                        :headers="headersInstruments"
+                                                        :items="regimen.instruments"
+                                                    >
+                                                        <template #item.brand="{ item }">
+                                                            <v-text-field
+                                                            v-model="item.brand"
+                                                            variant="outlined"
+                                                            density="compact"
+                                                            hide-details
+                                                            ></v-text-field>
+                                                        </template>
+                                                        <template #item.model="{ item }">
+                                                            <v-text-field
+                                                            v-model="item.model"
+                                                            variant="outlined"
+                                                            density="compact"
+                                                            hide-details
+                                                            ></v-text-field>
+                                                        </template>
+                                                        <template #item.serial_number="{ item }">
+                                                            <v-text-field
+                                                            v-model="item.serial_number"
+                                                            variant="outlined"
+                                                            density="compact"
+                                                            hide-details
+                                                            ></v-text-field>
+                                                        </template>
+                                                        <template #item.model_prototype="{ item }">
+                                                            <v-text-field
+                                                            v-model="item.model_prototype"
+                                                            variant="outlined"
+                                                            density="compact"
+                                                            hide-details
+                                                            ></v-text-field>
+                                                        </template>
+                                                        <template #item.type_instrument="{ item }">
+                                                            <v-text-field
+                                                            v-model="item.type_instrument"
+                                                            variant="outlined"
+                                                            density="compact"
+                                                            hide-details
+                                                            ></v-text-field>
+                                                        </template>
+                                                        <template #item.maximum_range="{ item }">
+                                                            <v-text-field
+                                                            v-model="item.maximum_range"
+                                                            variant="outlined"
+                                                            density="compact"
+                                                            hide-details
+                                                            ></v-text-field>
+                                                        </template>
+                                                        <template #item.minimum_division="{ item }">
+                                                            <v-text-field
+                                                            v-model="item.minimum_division"
+                                                            variant="outlined"
+                                                            density="compact"
+                                                            hide-details
+                                                            ></v-text-field>
+                                                        </template>
+                                                        <template #item.accuracy_class="{ item }">
+                                                            <v-text-field
+                                                            v-model="item.accuracy_class"
+                                                            variant="outlined"
+                                                            density="compact"
+                                                            hide-details
+                                                            ></v-text-field>
+                                                        </template>
+                                                        <template #item.uia="{ item }">
+                                                            <v-text-field
+                                                            v-model="item.uia"
+                                                            variant="outlined"
+                                                            density="compact"
+                                                            hide-details
+                                                            ></v-text-field>
+                                                        </template>
+                                                        <template #item.hologram="{ item }">
+                                                            <v-text-field
+                                                            v-model="item.hologram"
+                                                            variant="outlined"
+                                                            density="compact"
+                                                            hide-details
+                                                            ></v-text-field>
+                                                        </template>
+
+                                                        <template #item.delete="{ item }">
+                                                            <v-btn icon color="red" @click="removeInstrument(item.id)">
+                                                                <v-icon>mdi-delete</v-icon>
+                                                            </v-btn>
+                                                        </template>
+                                                    </v-data-table>
+                                                </v-col>
+                                            </v-row>
+                                        </v-card-text>
+                                    </v-card>
+                                </v-col>
+                                <v-col cols="12" md="2">
+                                    <v-text-field
+                                    v-model="regimen.time_start"
+                                    label="Hora Inicio*"
+                                    variant="underlined"
+                                    density="compact"
+                                    ></v-text-field>
+                                <!-- </v-col>
+                                <v-col cols="12" md="3"> -->
+                                    <v-text-field
+                                    v-model="regimen.time_end"
+                                    label="Hora Término*"
+                                    variant="underlined"
+                                    density="compact"
+                                    ></v-text-field>
+                                <!-- </v-col>
+                                <v-col cols="12" md="2"> -->
+                                    <v-text-field
+                                    v-model="regimen.transport_unit"
+                                    label="Unidad de Transporte*"
+                                    variant="underlined"
+                                    density="compact"
+                                    ></v-text-field>
+                                <!-- </v-col>
+                                <v-col cols="12" md="3"> -->
+                                    <v-text-field
+                                    v-model="regimen.placa"
+                                    label="Placas*"
+                                    variant="underlined"
+                                    density="compact"
+                                    ></v-text-field>
+
+                                </v-col>
+                                <v-col cols="12" md="1">
+                                </v-col>
+                                <v-col cols="12" md="3">
+                                    <p style="text-align: justify; color:darkgray;">
+                                        Cumple con la norma NOM 010-SCFI-1994 instrumentos de medición para de funcionamiento no automático - Requisitos técnicos y metrológicos
+                                    </p>
+                                    <v-radio-group 
+                                        v-model='regimen.meets_standards'
+                                    >
+                                        <v-radio label="Si" :value="true"></v-radio>
+                                        <v-radio label="No" :value="false"></v-radio>
+                                    </v-radio-group>
+
+                                    <v-select
+                                        v-model="regimen.inspector"
+                                        :items="['Oscar Alejandro Padilla Michel','Fabian Isaias Vazquez Mora']"
+                                        label="Inspector*"
+                                        variant="outlined"
+                                        density="compact"
+                                        hide-details
+                                    ></v-select>
+                                </v-col>
+                                <v-col cols="12" md="1">
+                                </v-col>
+                                 <v-col cols="12" md="2">
+                                    <v-text-field
+                                        v-model="regimen.application"
+                                        label="Solicitud*"
+                                        variant="underlined"
+                                        density="compact"
+                                    ></v-text-field>
+                               
+                                   <v-text-field
+                                    v-model="regimen.application_date"
+                                    label="Fecha*"
+                                    type="date"
+                                    variant="underlined"
+                                    density="compact"
+                                     ></v-text-field>
+
+                                    <table>
+                                        <head>
+                                            <tr>
+                                                <th colspan="2" style="border: 1px; padding: 4px; text-align: center;">Equipo patrón utilizado</th>
+                                            </tr>
+                                            <tr>
+                                                <th style="border: 1px; padding: 4px; text-align: center;">Identificación</th>
+                                                <th style="border: 1px; padding: 4px; text-align: center;">Inf. de Calibración</th>
+                                            </tr>
+                                        </head>
+                                        <tbody>
+                                            <tr>
+                                                <td style="border: 1px; padding: 4px; text-align: center;">
+                                                    <v-text-field v-model="identificacion.uno" variant="outlined" density="compact" hide-details></v-text-field>
+                                                </td>
+                                                <td style="border: 1px; padding: 4px; text-align: center;">
+                                                    <v-text-field v-model="calibracion.uno" variant="outlined" density="compact" hide-details></v-text-field>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="border: 1px; padding: 4px; text-align: center;">
+                                                    <v-text-field v-model="identificacion.dos" variant="outlined" density="compact" hide-details></v-text-field>
+                                                </td>
+                                                <td style="border: 1px; padding: 4px; text-align: center;">
+                                                    <v-text-field v-model="calibracion.dos" variant="outlined" density="compact" hide-details></v-text-field>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="border: 1px; padding: 4px; text-align: center;">
+                                                    <v-text-field v-model="identificacion.tres" variant="outlined" density="compact" hide-details></v-text-field>
+                                                </td>
+                                                <td style="border: 1px; padding: 4px; text-align: center;">
+                                                    <v-text-field v-model="calibracion.tres" variant="outlined" density="compact" hide-details></v-text-field>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="border: 1px; padding: 4px; text-align: center;">
+                                                    <v-text-field v-model="identificacion.cuatro" variant="outlined" density="compact" hide-details></v-text-field>
+                                                </td>
+                                                <td style="border: 1px; padding: 4px; text-align: center;">
+                                                    <v-text-field v-model="calibracion.cuatro" variant="outlined" density="compact" hide-details></v-text-field>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="border: 1px; padding: 4px; text-align: center;">
+                                                    <v-text-field v-model="identificacion.cinco" variant="outlined" density="compact" hide-details></v-text-field>
+                                                </td>
+                                                <td style="border: 1px; padding: 4px; text-align: center;">
+                                                    <v-text-field v-model="calibracion.cinco" variant="outlined" density="compact" hide-details></v-text-field>
+                                                </td>
+                                            </tr>
+                                        </tbody>   
+                                    </table>
+                                 </v-col>
+                                 <v-col cols="12" md="3">
+                                    <v-data-table
+                                        :headers="headers_equipment"
+                                        :items="regimen.equipment"
+                                        hide-default-footer
+                                        :items-per-page="-1"
+                                    >
+                                        <template v-slot:no-data>
+                                            <div class="pa-4 text-center">
+                                            Lo sentimos, no hay equipos disponibles en este momento.
+                                            </div>
+                                        </template>
+
+                                        <template v-slot:no-results>
+                                            <div class="pa-4 text-center">
+                                            No se encontraron equipos que coincidan con la búsqueda.
+                                            </div>
+                                        </template>
+                                        <template v-slot:item.periodo="{ item }">
+                                            <v-select  label="Selecciona Periodo*" v-model="item.periodo" :items="periodos" item-title="text" item-value="value" variant="outlined" density="compact" hide-details></v-select>
+                                        </template>
+                                    </v-data-table>
+                                 </v-col>
+                                <v-col cols="12" class="text-center pt-6">
+                                    <v-btn color="green-darken-3" size="large" @click="GeneratePDF">
+                                        <v-icon start>mdi-file-document</v-icon> Generar PDF
+                                    </v-btn>
+                                </v-col>
+                            </v-row>
+                        </v-card-text>
+                    </v-card>
+                </v-dialog>
+            </v-main>
+        </v-app>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.4.27/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vuetify@3.7.3/dist/vuetify-labs.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="../config/config.js"></script>
+    <script src="../login/access.js"></script>
+    <script src="regimen.js"></script>
+</body>
+</html>

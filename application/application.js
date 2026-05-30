@@ -6,6 +6,7 @@ const vuetify = createVuetify();
 const app = createApp({
   data() {
     return {
+      selected: [],
       headers : [
         { title: "Folio", key: "folio" },
         { title: "Razón social", key: "company_name" },
@@ -41,6 +42,7 @@ const app = createApp({
         email: '',
         type_inspection: '',
         comments: '',
+        user_instrument: '',
         instruments: [], 
       },
       application_clean: {
@@ -57,6 +59,7 @@ const app = createApp({
         email: '',
         type_inspection: '',
         comments: '',
+        user_instrument: '',
         instruments: [], 
       },
       instruments_application: {
@@ -88,16 +91,30 @@ const app = createApp({
       },
       loading: false,
       token: localStorage.getItem("token") || null,
+      edit: false,
+      loadingAdd: false,
+      per_page: 10,
+      total: 0,
+      loadingTable: false,
     };
   },
   mounted() {
     this.getApllications();
   },
   methods: {
-    openNewApplication() {
+    openNewApplication(action) {
       this.dialogNewApplication = true;
       this.cleanApplication();
       this.cleanInstrument();
+      if (action == 'edit') {
+        this.edit = true;
+        this.application = {...this.selected[0], instruments: [...this.selected[0].application_instruments]};
+        console.log(this.selected[0]);
+        
+      } else {
+        this.edit = false;
+        this.selected = [];
+      }
     },
     cleanInstrument(){
       this.instruments_application = Object.assign(this.instruments_application, this.instruments_application_clean);
@@ -106,21 +123,57 @@ const app = createApp({
       this.application =  Object.assign(this.application, this.application_clean);
       this.application.instruments = [];
     },
-    getApllications() {
+    getApllications({ page = 1, itemsPerPage = 10 } = {}) {
       // // axios.get("https://api.control010.com/api/applications")
+      this.loadingTable = true
       axios.get("applications",{
+        headers: {
+          Authorization: `Bearer ${this.token}`
+        },
+        params: {
+          page,
+          per_page: itemsPerPage,
+          search: this.search ?? ''
+        }
+      })
+      .then(response => {
+        this.total = response.data.data.total;
+        this.items = response.data.data.data;
+        this.loadingTable = false;
+      })
+      .catch(error => {
+        console.error("Error en la petición:", error);
+        this.loadingTable = false;
+      })
+      .finally(() => {
+        this.loadingTable = false
+      });
+    },
+    getInstruments() {
+      // // axios.get("https://api.control010.com/api/applications")
+      axios.get(`applications_instrument/${this.application.id}`,{
         headers: {
           Authorization: `Bearer ${this.token}`
         }
       })
       .then(response => {
-        this.items = response.data.data;
+        if(!response.data.success){
+            this.error(response.data.message);
+            return;
+        }
+        this.application.instruments = [];
+        this.application.instruments = response.data.data;
       })
       .catch(error => {
+         if(!response.data.success){
+            this.error(response.data.message);
+            return;
+        }
         console.error("Error en la petición:", error);
       });
     },
-    addInstrument() {
+    async addInstrument() {
+      this.loadingAdd = true;
       if (this.instruments_application.brand == ''){
           this.error("El campo 'Marca' es obligatorio.");
           return;
@@ -149,8 +202,23 @@ const app = createApp({
           this.error("El campo 'Clase de Exactitud ' es obligatorio.");
           return;
       }
-      this.application.instruments.push({...this.instruments_application, id: Date.now()});
+      if (this.edit){
+        const response = await axios.post(`applications_instrument`, {...this.instruments_application, application_id: this.application.id}, {
+          headers: {
+            Authorization: `Bearer ${this.token}`
+          }
+        });
+        if(!response.data.success){
+            this.error(response.data.message);
+            this.loadingAdd = false;
+            return;
+        }
+        this.getInstruments();
+      }else{
+        this.application.instruments.push({...this.instruments_application, id: Date.now()});
+      }
       this.cleanInstrument();
+      this.loadingAdd = false;
     },
     error(message){
       Swal.fire({
@@ -176,9 +244,22 @@ const app = createApp({
         }
       });
     },
-    removeInstrument(id) {
-      let index = this.application.instruments.findIndex(i => i.id == id);
-      this.application.instruments.splice(index, 1);
+    async removeInstrument(id) {
+      if (this.edit){
+        const response = await axios.post(`applications_instrument/${id}`, {_method: "DELETE"}, {
+          headers: {
+            Authorization: `Bearer ${this.token}`
+          }
+        });
+        if(!response.data.success){
+            this.error(response.data.message);
+            return;
+        }
+        this.getInstruments();
+      }else{
+        let index = this.application.instruments.findIndex(i => i.id == id);
+        this.application.instruments.splice(index, 1);
+      }
     },
      validation() {
       if (this.application.folio == '') return "El campo 'Folio' es obligatorio.";
@@ -219,14 +300,30 @@ const app = createApp({
           this.loading = false;
           return;
         }
+        let message = '';
+        let application_id = '';
+        if (this.edit) {
+          const response = await axios.put(`applications/${this.application.id}`, this.application, {
+            headers: {
+              Authorization: `Bearer ${this.token}`
+            }
+          });
+          message = response.data.message;
+          application_id = this.application.id;
+        } else {
+          const response = await axios.post("applications", this.application, {
+            headers: {
+              Authorization: `Bearer ${this.token}`
+            }
+          });
+          message = response.data.message;
+          application_id = response.data.application_id;
 
-        const response = await axios.post("applications", this.application, {
-          headers: {
-            Authorization: `Bearer ${this.token}`
-          }
-        });
-        this.success(response.data.message);
-        await this.descargarPdf(response.data.application_id);
+        }
+        // this.success(response.data.message);
+        // await this.descargarPdf(response.data.application_id);
+        this.success(message);
+        await this.descargarPdf(application_id);
         this.dialogNewApplication = false;
         this.cleanApplication();
         this.cleanInstrument();

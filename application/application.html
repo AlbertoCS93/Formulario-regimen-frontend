@@ -28,13 +28,25 @@
             <v-main>
                 <v-container>
                     <v-row>
-                        <v-col cols="12">
+                        <v-col cols="12" md="2">
                             <v-btn 
                                 color="success" 
                                 prepend-icon="mdi-plus"
-                                @click="openNewApplication"
+                                @click="openNewApplication('new')"
+                                width="100%"
                             >
                                 <span v-text="'Nueva solicitud'"></span>
+                            </v-btn>
+                        </v-col>
+                        <v-col cols="12" md="2">
+                            <v-btn 
+                                color="primary" 
+                                prepend-icon="mdi-pencil"
+                                @click="openNewApplication('edit')"
+                                width="100%"
+                                v-if="selected.length > 0"
+                            >
+                                <span v-text="'Editar solicitud'"></span>
                             </v-btn>
                         </v-col>
                         <v-col cols="12">
@@ -52,21 +64,31 @@
                             </v-row>
                         </v-col>
                         <v-col cols="12">
-                            <v-data-table 
+                            <v-data-table-server 
+                                v-model="selected"
                                 :headers="headers"
                                 :items="items"
+                                show-select select-strategy="single"
+                                item-value="id" 
+                                :items-length="total"
+                                :items-per-page-options="[5, 10, 25, 50]"
+                                return-object
+                                loading-text="Cargando..." 
                                 :search="search"
-                            >
-                            <template #item.pdf="{ item }">
-                                <v-icon
-                                    color="success"
-                                    style="cursor: pointer"
-                                    @click="descargarPdf(item.id)"
+                                :loading="loadingTable"
+                                class="elevation-1"
+                                @update:options="getApllications"
                                 >
-                                    mdi-file-document
-                                </v-icon>
-                            </template>
-                            </v-data-table>
+                                    <template #item.pdf="{ item }">
+                                        <v-icon
+                                            color="success"
+                                            style="cursor: pointer"
+                                            @click="descargarPdf(item.id)"
+                                        >
+                                            mdi-file-document
+                                        </v-icon>
+                                    </template>
+                            </v-data-table-server>
                         </v-col>
                     </v-row>
                 </v-container>
@@ -268,7 +290,7 @@
                                                     <v-text-field v-model="instruments_application.accuracy_class" label="Clase de Exactitud" density="compact" />
                                                 </v-col>
                                                 <v-col cols="12">
-                                                    <v-btn block color="green-darken-3" class="mt-2" @click="addInstrument">
+                                                    <v-btn block color="green-darken-3" class="mt-2" :loading="loadingAdd" @click="addInstrument">
                                                         <v-icon start>mdi-plus</v-icon> Agregar Instrumento
                                                     </v-btn>
                                                 </v-col>
@@ -294,6 +316,15 @@
                                     v-model="application.comments"
                                     label="Comentarios"
                                     rows="4"
+                                    />
+                                </v-col>
+                                <v-col cols="12" md="6">
+                                    <v-text-field
+                                    v-model="application.user_instrument"
+                                    type="email"
+                                    label="Usuario del instrumento"
+                                    variant="underlined"
+                                    density="compact"
                                     />
                                 </v-col>
                                 <v-col cols="12" class="text-center pt-6">

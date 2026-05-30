@@ -56,6 +56,7 @@ const app = createApp({
         identificacion: '',
         calibracion: '',
         inspector: '',
+        user_instrument: '',
       },
       regimen_clean: {
         application: '',
@@ -83,6 +84,7 @@ const app = createApp({
         identificacion: '',
         calibracion: '',
         inspector: '',
+        user_instrument: '',
       },
       instruments_regimen: {
           brand: '',
@@ -94,7 +96,7 @@ const app = createApp({
           minimum_division: '',
           accuracy_class: '',
           uia: '',
-          hologram: '',
+          hologram: 'U202603',
       },
       instruments_regimen_clean: {
           brand: '',
@@ -106,7 +108,7 @@ const app = createApp({
           minimum_division: '',
           accuracy_class: '',
           uia: '',
-          hologram: '',
+          hologram: 'U202603',
       },
       newInstrument: {
         marca: "",
@@ -148,7 +150,13 @@ const app = createApp({
         tres: '',
         cuatro: '',
         cinco: '',
-      }
+      },
+      selected: [],
+      edit: false,
+      loadingAdd: false,
+      per_page: 10,
+      total: 0,
+      loadingTable: false,
     };
   },
   mounted() {
@@ -197,9 +205,7 @@ const app = createApp({
     //   }
     // },
     async getApplication() {
-
       if (this.regimen.application !== '') {
-
         try {
           this.loadingSearch = true;
 
@@ -211,15 +217,11 @@ const app = createApp({
               }
             }
           );
-
           const data = response.data;
-
           if (!data.success) {
             throw new Error(data.message || 'Error en la respuesta');
           }
-
           const application = data.data;
-
           this.regimen = {
             ...this.regimen,
             application_date: application.date,
@@ -233,40 +235,64 @@ const app = createApp({
             company_state: application.company_state,
             phone: application.phone,
             email: application.email,
+            user_instrument: application.user_instrument,
           };
-
           this.regimen.instruments = application.application_instruments.map(item => ({
             ...item,
             model_prototype: '',
             uia: '',
-            hologram: ''
+            hologram: 'U202603'
           }));
-         
           for (let i = 0; i < this.regimen.instruments.length; i++) {
             this.regimen.equipment.push({numero_equipo: i+1, periodo: ''});
           }
-
         } catch (error) {
-
           console.error('Error al obtener la solicitud:', error);
-
-          // 🔥 opcional: si es 401
           if (error.response && error.response.status === 401) {
             console.log('Token expirado');
-            // aquí puedes redirigir a login
           }
-
         } finally {
           this.loadingSearch = false;
         }
-
       }
     },
-    openNewRegimen() {
+    openNewRegimen(action) {
       this.dialogNewRegimen = true;
       this.cleanRegimen();
       this.cleanInstrument();
       this.regimen.equipment = [];
+      if (action == 'edit') {
+        this.edit = true;
+        console.log(this.selected[0]);
+        this.regimen = {...this.selected[0], meets_standards: this.selected[0].meets_standards == '1' ? true : false, instruments: [...this.selected[0].regimen_instruments]};
+        // this.regimen = {...this.selected[0], meets_standards: this.selected[0].meets_standards == '1' ? true : false, instruments: [...this.selected[0].regimen_instruments], equipment: [...this.selected[0].regimen_equipos]};
+        const identificacion = this.selected[0].identificacion.split(",");
+        const calibracion = this.selected[0].calibracion.split(",");
+
+        this.regimen.equipment = this.regimen.instruments.map((item, index) => ({
+          numero_equipo: index + 1,
+          periodo: this.regimen.regimen_equipos[index] ? this.regimen.regimen_equipos[index].periodo : '',
+        }));
+
+        this.identificacion = {
+          uno: identificacion[0] || '',
+          dos: identificacion[1] || '',
+          tres: identificacion[2] || '',
+          cuatro: identificacion[3] || '',
+          cinco: identificacion[4] || '',
+        }
+
+        this.calibracion = {
+          uno: calibracion[0] || '',
+          dos: calibracion[1] || '',
+          tres: calibracion[2] || '',
+          cuatro: calibracion[3] || '',
+          cinco: calibracion[4] || '',
+        };
+      } else {
+        this.edit = false;
+        this.selected = [];
+      }
     },
     cleanInstrument(){
       this.instruments_regimen = Object.assign(this.instruments_regimen, this.instruments_regimen_clean);
@@ -275,21 +301,56 @@ const app = createApp({
       this.regimen =  Object.assign(this.regimen, this.regimen_clean);
       this.regimen.instruments = [];
     },
-    getRegimen() {
+    getRegimen({ page = 1, itemsPerPage = 10 } = {}) {
       // axios.get("https://api.control010.com/api/regimens",{
+      this.loadingTable = true
       axios.get("regimens",{
+        headers: {
+          Authorization: `Bearer ${this.token}`
+        },
+        params: {
+          page,
+          per_page: itemsPerPage,
+          search: this.search ?? ''
+        }
+      })
+      .then(response => {
+        this.total = response.data.data.total;
+        this.items = response.data.data.data;
+        this.loadingTable = false;
+      })
+      .catch(error => {
+        console.error("Error en la petición:", error);
+        this.loadingTable = false;
+      });
+    },
+    async getInstruments() {
+      // // axios.get("https://api.control010.com/api/applications")
+      axios.get(`regimens_instrument/${this.regimen.id}`,{
         headers: {
           Authorization: `Bearer ${this.token}`
         }
       })
       .then(response => {
-        this.items = response.data.data;
+        if(!response.data.success){
+            this.error(response.data.message);
+            return;
+        }
+        this.regimen.instruments = [];
+        this.regimen.instruments = response.data.data;
+        this.assignPeriodos();
       })
       .catch(error => {
+         if(!response.data.success){
+            this.error(response.data.message);
+            return;
+        }
         console.error("Error en la petición:", error);
       });
     },
-    addInstrument() {
+    async addInstrument() {
+      this.loadingAdd = true;
+
       if (this.instruments_regimen.brand == ''){
           this.error("El campo 'Marca' es obligatorio.");
           return;
@@ -330,10 +391,29 @@ const app = createApp({
           this.error("El campo 'Holograma' es obligatorio.");
           return;
       }
-      this.regimen.instruments.push({...this.instruments_regimen, id: Date.now()});
-      const index = this.regimen.instruments.length;
-      this.regimen.equipment.push({numero_equipo: index, periodo: ''});
+      if (this.edit){
+        const response = await axios.post(`regimens_instrument`, {...this.instruments_regimen, regimen_id: this.regimen.id}, {
+          headers: {
+            Authorization: `Bearer ${this.token}`
+          }
+        });
+
+        console.log('response.data.success',response.data.success);
+        
+        if(!response.data.success){
+            this.error(response.data.message);
+            this.loadingAdd = false;
+
+            return;
+        }
+        await this.getInstruments();
+      }else{
+        this.regimen.instruments.push({...this.instruments_regimen, id: Date.now()});
+        const index = this.regimen.instruments.length;
+        this.regimen.equipment.push({numero_equipo: index, periodo: ''});
+      }
       this.cleanInstrument();
+      this.loadingAdd = false;
     },
     error(message){
       Swal.fire({
@@ -359,11 +439,31 @@ const app = createApp({
         }
       });
     },
-    removeInstrument(id) {
+    assignPeriodos() {
+      this.regimen.equipment = [];
+      this.regimen.equipment = this.regimen.instruments.map((item, index) => ({
+        numero_equipo: index + 1,
+        periodo: this.regimen.regimen_equipos[index] ? this.regimen.regimen_equipos[index].periodo : '',
+      }));
+    },
+    async removeInstrument(id) {
       let index = this.regimen.instruments.findIndex(i => i.id == id);
-      this.regimen.instruments.splice(index, 1);
-      this.regimen.equipment.splice(index, 1);
-      this.reindexEquipment();
+      if (this.edit){
+        const response = await axios.post(`regimens_instrument/${id}`, {_method: "DELETE"}, {
+          headers: {
+            Authorization: `Bearer ${this.token}`
+          }
+        });
+        if(!response.data.success){
+            this.error(response.data.message);
+            return;
+        }
+        this.getInstruments();
+      }else{
+        this.regimen.instruments.splice(index, 1);
+        this.regimen.equipment.splice(index, 1);
+        this.reindexEquipment();
+      }
     },
     reindexEquipment() {
       this.regimen.equipment.forEach((item, i) => {
@@ -426,12 +526,21 @@ const app = createApp({
 
         this.regimen.identificacion = Object.values(this.identificacion).join(',');
         this.regimen.calibracion = Object.values(this.calibracion).join(',');
+        let response = null;
+        if (this.edit){
+          response = await axios.put(`regimens/${this.regimen.id}`, this.regimen, {
+            headers: {
+              Authorization: `Bearer ${this.token}`
+            }
+          });
+        }else{
+          response = await axios.post("regimens", this.regimen, {
+            headers: {
+              Authorization: `Bearer ${this.token}`
+            }
+          });
+        }
 
-        const response = await axios.post("regimens", this.regimen, {
-          headers: {
-            Authorization: `Bearer ${this.token}`
-          }
-        });
         this.success(response.data.message);
         await this.descargarPdf(response.data.regimen_id);
         this.dialogNewRegimen = false;
